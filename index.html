@@ -175,6 +175,29 @@
         finalUrl += (baseUrl.indexOf("?") === -1 ? "?" : "&") + query.substring(1);
       }
 
+      // Bridge penyimpanan sesi (localStorage first-party) agar login tetap bertahan saat halaman di-reload
+      var ALLOWED_KEYS = { lms_token: 1, lms_theme: 1, lms_sidebar_collapsed: 1 };
+      window.addEventListener("message", function (e) {
+        var msg = e && e.data;
+        if (!msg || typeof msg !== "object" || typeof msg.type !== "string") return;
+        try {
+          if (msg.type === "LMS_BRIDGE_SET" && ALLOWED_KEYS[msg.key]) {
+            window.localStorage.setItem(msg.key, String(msg.value || ""));
+          } else if (msg.type === "LMS_BRIDGE_REMOVE" && ALLOWED_KEYS[msg.key]) {
+            window.localStorage.removeItem(msg.key);
+          } else if (msg.type === "LMS_BRIDGE_GET" && e.source && e.source.postMessage) {
+            var data = {};
+            for (var k in ALLOWED_KEYS) {
+              if (ALLOWED_KEYS.hasOwnProperty(k)) {
+                var val = window.localStorage.getItem(k);
+                if (val !== null) data[k] = val;
+              }
+            }
+            e.source.postMessage({ type: "LMS_BRIDGE_SYNC", data: data }, "*");
+          }
+        } catch (err) { }
+      });
+
       // Pasang src secara dinamis
       frame.onload = function () {
         setTimeout(hideLoader, 300);
