@@ -175,20 +175,23 @@
         finalUrl += (baseUrl.indexOf("?") === -1 ? "?" : "&") + query.substring(1);
       }
 
-      // Bridge penyimpanan sesi (localStorage first-party) agar login tetap bertahan saat halaman di-reload
-      var ALLOWED_KEYS = { lms_token: 1, lms_theme: 1, lms_sidebar_collapsed: 1 };
+      // Bridge penyimpanan sesi & draft ujian CBT (localStorage first-party) agar login, jawaban sementara, sisa waktu & strike tetap aman saat reload
+      function isAllowedKey(k) {
+        return !!(k && (k === "lms_token" || k === "lms_theme" || k === "lms_sidebar_collapsed" || String(k).indexOf("exam_draft_") === 0));
+      }
       window.addEventListener("message", function (e) {
         var msg = e && e.data;
         if (!msg || typeof msg !== "object" || typeof msg.type !== "string") return;
         try {
-          if (msg.type === "LMS_BRIDGE_SET" && ALLOWED_KEYS[msg.key]) {
+          if (msg.type === "LMS_BRIDGE_SET" && isAllowedKey(msg.key)) {
             window.localStorage.setItem(msg.key, String(msg.value || ""));
-          } else if (msg.type === "LMS_BRIDGE_REMOVE" && ALLOWED_KEYS[msg.key]) {
+          } else if (msg.type === "LMS_BRIDGE_REMOVE" && isAllowedKey(msg.key)) {
             window.localStorage.removeItem(msg.key);
           } else if (msg.type === "LMS_BRIDGE_GET" && e.source && e.source.postMessage) {
             var data = {};
-            for (var k in ALLOWED_KEYS) {
-              if (ALLOWED_KEYS.hasOwnProperty(k)) {
+            for (var i = 0; i < window.localStorage.length; i++) {
+              var k = window.localStorage.key(i);
+              if (isAllowedKey(k)) {
                 var val = window.localStorage.getItem(k);
                 if (val !== null) data[k] = val;
               }
