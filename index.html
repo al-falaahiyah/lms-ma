@@ -250,6 +250,10 @@
         var msg = e && e.data;
         if (!msg || typeof msg !== "object" || typeof msg.type !== "string") return;
         try {
+          if (msg.type === "LMS_BRIDGE_RELOAD") {
+            window.location.reload();
+            return;
+          }
           if (msg.type === "LMS_BRIDGE_SET" && isAllowedKey(msg.key)) {
             window.localStorage.setItem(msg.key, String(msg.value || ""));
           } else if (msg.type === "LMS_BRIDGE_REMOVE" && isAllowedKey(msg.key)) {
