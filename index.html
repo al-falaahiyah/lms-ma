@@ -6,11 +6,21 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#2563EB">
   <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Portal LMS & CBT MA Al-Falahiyah Ganeas-Sumedang">
   <title>LMS &amp; CBT | MA AL-FALAHIYAH</title>
-  <link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1-etXPMxoKR5y7lV9oy3owMOcsd-rbP-A">
+
+  <!-- ===== [PWA] Manifest, ikon & mode aplikasi (TAMBAHAN BARU) ===== -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="LMS Al-Falahiyah">
+  <meta name="application-name" content="LMS Al-Falahiyah">
 
   <style>
     * {
@@ -106,16 +116,56 @@
     @keyframes spin {
       to { -webkit-transform: rotate(360deg); transform: rotate(360deg); }
     }
+
+    /* ===== [PWA] Layar offline (TAMBAHAN BARU) ===== */
+    #offline-screen {
+      position: fixed;
+      top: 0; right: 0; bottom: 0; left: 0;
+      z-index: 10000;
+      display: none;
+      -webkit-box-orient: vertical;
+      -ms-flex-direction: column;
+      flex-direction: column;
+      -webkit-box-align: center;
+      align-items: center;
+      -webkit-box-pack: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      background: #F8FAFC;
+      color: #334155;
+    }
+    #offline-screen.show { display: -webkit-box; display: -ms-flexbox; display: flex; }
+    #offline-screen h2 { font-size: 17px; margin: 12px 0 6px; }
+    #offline-screen p { font-size: 13px; color: #64748B; line-height: 1.6; max-width: 360px; }
+    #offline-screen button {
+      margin-top: 18px;
+      background: #2563EB;
+      color: #fff;
+      border: 0;
+      padding: 11px 26px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+    }
   </style>
 </head>
 <body oncontextmenu="return false;">
 
   <!-- Splash Loader -->
   <div id="loader">
-    <img class="loader-logo" src="https://lh3.googleusercontent.com/d/1-etXPMxoKR5y7lV9oy3owMOcsd-rbP-A" alt="Logo MA Al-Falahiyah">
+    <img class="loader-logo" src="icons/icon-192.png" alt="Logo MA Al-Falahiyah">
     <div class="spinner"></div>
     <div class="loader-text">Memuat Portal LMS &amp; CBT...</div>
     <div class="loader-sub">MA AL-FALAHIYAH Ganeas-Sumedang</div>
+  </div>
+
+  <!-- [PWA] Layar Offline -->
+  <div id="offline-screen">
+    <img class="loader-logo" src="icons/icon-192.png" alt="Logo">
+    <h2>Tidak Ada Koneksi Internet</h2>
+    <p>Portal LMS &amp; CBT membutuhkan internet. Periksa koneksi data/Wi-Fi Anda lalu coba lagi.</p>
+    <button type="button" onclick="window.location.reload()">Coba Lagi</button>
   </div>
 
   <!-- Container Iframe (URL tidak ditulis polos di atribut HTML) -->
@@ -149,6 +199,7 @@
 
       var frame = document.getElementById("lms-frame");
       var loader = document.getElementById("loader");
+      var offlineScreen = document.getElementById("offline-screen");
       var baseUrl = decodeTarget(_ENC_URL);
 
       function hideLoader() {
@@ -156,6 +207,22 @@
           loader.className = "hide";
         }
       }
+
+      // ===== [PWA] Registrasi Service Worker (syarat PWABuilder) =====
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("sw.js").catch(function () { });
+        });
+      }
+
+      // ===== [PWA] Deteksi offline / online =====
+      function showOffline() { if (offlineScreen) offlineScreen.className = "show"; hideLoader(); }
+      function hideOffline() { if (offlineScreen) offlineScreen.className = ""; }
+      window.addEventListener("offline", showOffline);
+      window.addEventListener("online", function () {
+        hideOffline();
+        if (!frame.src && baseUrl) frame.src = finalUrl;
+      });
 
       if (!baseUrl) {
         if (loader) {
@@ -200,6 +267,12 @@
           }
         } catch (err) { }
       });
+
+      // [PWA] Jika dibuka tanpa internet, tampilkan layar offline (iframe tidak dimuat)
+      if (navigator.onLine === false) {
+        showOffline();
+        return;
+      }
 
       // Pasang src secara dinamis
       frame.onload = function () {
